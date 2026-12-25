@@ -1,0 +1,34 @@
+#define F_CPU 16000000UL
+#include <avr/io.h>
+#include <util/delay.h>
+
+int main(void) {
+	uint8_t prev_state = 0xFF;
+
+	DDRA &= ~((1 << PA0) | (1 << PA1));
+	DDRD |= (1 << PD2) | (1 << PD3) | (1 << PD4);
+	PORTD &= ~((1 << PD2) | (1 << PD3) | (1 << PD4));
+
+	while (1) {
+		uint8_t a = (PINA & (1 << PA0)) ? 1 : 0;
+		uint8_t b = (PINA & (1 << PA1)) ? 1 : 0;
+		uint8_t state = (a << 1) | b;
+
+		if (state != prev_state) {
+			uint8_t out = PORTD & ~((1 << PD2) | (1 << PD3) | (1 << PD4));
+
+			if (a == 0 && b == 0) {
+				out |= (1 << PD4); // Parity LED
+				} else if (a == 0 && b == 1) {
+				out |= (1 << PD2); // Weather LED
+				} else if (a == 1 && b == 0) {
+				out |= (1 << PD3); // Command LED
+			}
+
+			PORTD = out;
+			prev_state = state;
+		}
+
+		_delay_ms(50);
+	}
+}
